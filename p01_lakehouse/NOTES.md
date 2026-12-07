@@ -2,6 +2,24 @@
 
 Newest session at the top. One entry per session (format in CLAUDE.md).
 
+## 2026-12-07
+- Built: `notebooks/02_load_tournament.ipynb` fetches all 51 Euro 2024 matches (187,924 events), compares their schemas, stacks them into one table (115 columns), and writes Hive-partitioned Parquet to `data/lakehouse/events/competition_id=55/season_id=282/` (21.3 MB, 2 row groups). DuckDB reads it with one glob; 0 matches are missing (ANTI JOIN against `matches`); goals reconcile with the official total (107 shot goals + 10 own goals = 117); the Golden Boot six (3 goals each) match UEFA's list.
+- Concepts learned:
+  - Hive partitioning: the partition value lives in the folder name, not in the file; `hive_partitioning = true` brings it back as a column
+  - Partition by how the data is queried (competition/season), not by how it arrives (match), to avoid the small-files problem
+  - Schema drift: column counts range from 85 to 99 across matches (113 in the union, 70 shared); `pd.concat` aligns columns by name and fills the gaps with NaN
+  - Three meanings of NULL: unknown, not applicable, false. StatsBomb flags are True or absent, so NULL means False there, and `NOT flag` silently drops those rows
+  - Idempotent writes: pyarrow gives each file a random name, so delete the partition before rewriting it
+  - Row groups: 1,454 tiny row groups made the file 50.5 MB (repeated metadata, dictionaries and compression restarting); `min_rows_per_group=100_000` brought it to 21.3 MB
+  - Reconciling against a second source of truth: shot goals in periods 1–4 + own goals = official goals; shootouts (period 5) were in the R16 and QFs
+  - DuckDB: `GROUP BY ALL`, `ANTI JOIN`, querying a pandas DataFrame by variable name; join on `player_id`, never on names
+  - "Compute it, don't scan it" (I guessed 87–99 columns; the real range was 85–99)
+- Quiz: 5/5 (multiple choice)
+- Open questions:
+  - Which nested columns to split (location → x, y) and which to keep nested? (carried over)
+  - Which flag columns to fill with False, and how to find them all automatically?
+- Next step: write the cleaning step (flags → False, `location` → x/y, sort by `period` + `index`) and turn today's checks (51 matches, goal reconciliation, unique event `id`) into formal data quality checks.
+
 ## 2026-12-06
 - Built: `notebooks/01_explore_statsbomb.ipynb` takes one match (Euro 2024 final, match_id 3943043, Spain 2–1 England) from competitions → matches → events → shots, writes the events to `data/explore/events_3943043.parquet` (409 KB, read back as 3304 × 92), and queries it with DuckDB (shots, goals and xG by team).
 - Concepts learned:

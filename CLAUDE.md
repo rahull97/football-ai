@@ -113,4 +113,4 @@ git switch -c pNN-name       # one branch per project
 ## Current status
 
 - Current project: P01 — Football lakehouse
-- Last session: 2026-12-06 — explored one match end to end (see p01_lakehouse/NOTES.md)
+- Last session: 2026-12-07 — loaded all 51 Euro 2024 matches into partitioned Parquet (see p01_lakehouse/NOTES.md)
